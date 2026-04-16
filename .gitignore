@@ -1,0 +1,17 @@
+.env
+*.session
+*.session-journal
+teg.log
+/style_cache*.json
+/style_profile*.md
+/style_profile_compact*.md
+/voice_supplement*.md
+/chat_cache*.json
+/rate_limit.json
+chat_images/
+images.jpg
+ezgif.com-animated-gif-maker.gif
+__pycache__/
+*.pyc
+.venv/
+.claude/settings.local.json
