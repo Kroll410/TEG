@@ -25,7 +25,7 @@ import urllib.error
 import urllib.request
 
 SESSION_MAX_AGE = 4 * 60 * 60
-SESSION_IDLE_MAX = 10 * 60
+SESSION_IDLE_MAX = 5 * 60
 
 OLLAMA_HOST = os.environ.get("OLLAMA_HOST", "http://localhost:11434")
 OLLAMA_MODEL = os.environ.get("OLLAMA_MODEL", "qwen2.5:7b-instruct-q4_K_M")
@@ -81,6 +81,15 @@ def _get_state(key: str) -> dict:
         state = {"session_id": None, "session_started": 0.0, "last_call": 0.0}
         _sessions[key] = state
     return state
+
+
+def reset_sessions(prefix: str) -> int:
+    """Drop all Claude sessions whose key starts with `prefix`. Next call on
+    each key will start a fresh session (no --resume, full static prefix)."""
+    keys = [k for k in _sessions if k.startswith(prefix)]
+    for k in keys:
+        del _sessions[k]
+    return len(keys)
 
 
 def _should_reset(state: dict) -> tuple[bool, str]:
