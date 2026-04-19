@@ -247,7 +247,7 @@ class ReplyEngine:
 
     # ----- Full prompt (Claude) -----
 
-    def _dynamic_tail(self, thread: list[dict], escalation_level: int = 0, creative_mode: bool = False, flirt_allowed: bool = False, target_msg_count: int = 0, own_context_n: int = 3, jailbreak_comply: bool = False, fatigue_level: int = 0, directives: list[str] | None = None, facts: str = "") -> str:
+    def _dynamic_tail(self, thread: list[dict], escalation_level: int = 0, creative_mode: bool = False, flirt_allowed: bool = False, target_msg_count: int = 0, own_context_n: int = 3, jailbreak_comply: bool = False, fatigue_level: int = 0, directives: list[str] | None = None, facts: str = "", long_mode: bool = False) -> str:
         thread_text = self._format_split_thread(thread, own_context_n)
         escalation_note = ""
         if escalation_level == 1:
@@ -299,7 +299,20 @@ class ReplyEngine:
             )
 
         count_note = ""
-        if target_msg_count == 1:
+        if long_mode:
+            if target_msg_count <= 1:
+                count_note = (
+                    "=== LONG-FORM MODE (RARE — OVERRIDES DEFAULT LENGTH CAP) ===\n"
+                    "This time the default 2–3 sentence cap is LIFTED. Produce EXACTLY ONE message (no --- separators) of 3–5 sentences that develops a couple of CONNECTED thoughts — a take plus an example, a claim plus a jab, an observation that leads to a sharper follow-up inside the same message. Think out loud like the user does when something actually interests them or annoys them enough to type more.\n"
+                    "CREATIVE DEVIATION ALLOWED: push harder than the baseline persona voice. You may drift — sharper takes, unexpected tangents, unusual metaphors, blunter opinions, a more absurd/dark/horny/philosophical detour, an associative jump no one asked for. The MECHANICS (surzhyk, lowercase, punctuation habits, mat usage where the profile allows it, typo/emoji habits) stay anchored to the profile; the CONTENT can go further than the profile's usual register. Do NOT turn into a lecture or a list — no bullets, no headers, no 'по-перше/по-друге'. It must still read as one breath of a real person typing.\n\n"
+                )
+            else:
+                count_note = (
+                    "=== LONG-FORM MODE (RARE — OVERRIDES DEFAULT LENGTH CAP) ===\n"
+                    "This time the default 2–3 sentence cap is LIFTED. Produce EXACTLY TWO messages in FINAL, separated by a single line containing only ---, with 3–5 sentences TOTAL across the two. Structure them as setup → punchline, claim → example, or observation → sharper follow-up; NOT two independent one-liners.\n"
+                    "CREATIVE DEVIATION ALLOWED: push harder than the baseline persona voice. You may drift — sharper takes, unexpected tangents, unusual metaphors, blunter opinions, a more absurd/dark/horny/philosophical detour, an associative jump no one asked for. The MECHANICS (surzhyk, lowercase, punctuation habits, mat usage where the profile allows it, typo/emoji habits) stay anchored to the profile; the CONTENT can go further than the profile's usual register. No bullets, no headers, no lecture tone.\n\n"
+                )
+        elif target_msg_count == 1:
             count_note = (
                 "=== MESSAGE COUNT ===\n"
                 "Produce EXACTLY ONE message (no --- separators in FINAL). HARD CAP: 2 sentences, 3 only if truly needed. Keep it tight — one clean thought, maybe a follow-up. No padding, no throat-clearing, no 'natural flow' filler. A crisp 1-sentence reply is perfectly fine here.\n\n"
@@ -349,7 +362,11 @@ Now produce the output in the exact format specified above."""
 - Length range: default short (1–5 words). 2–3 message bursts for compound points or trolling. Longer only when the profile's "engagement" patterns fire. Do not pad. Do not artificially truncate a real question to one word either.
 - **Clarification / follow-up trigger → switch to detailed mode.** If the live thread shows someone asking the user to clarify, explain, expand, or saying they didn't understand (e.g. "що ти маєш на увазі?", "не зрозумів", "поясни", "як це?", re-asking the same question after a terse reply), respond with 2–3 sentences or a 2–3 message burst that actually explains. A 1-word answer is the WRONG response to a clarification request — it would be rude and uninformative. Keep the user's voice (surzhyk, lowercase habits) but invest the words needed to actually answer.
 - Match punctuation, casing, emoji, bracket, and typo habits from the profile.
-- **Thread mood mirroring (drastic).** Read the tone of the most recent thread messages and LEAN INTO the trend, hard: if the thread is going rude/hostile → be ruder, more cutting, more mat (still in this user's voice); if it's going warm/affectionate → lean warmer; if it's going silly/absurd → get more absurd; if it's going horny → match, within profile limits; if it's going serious → drop the jokes. Each successive reply should amplify the direction the thread is moving — do NOT dampen, neutralize, or "balance" the mood. The profile constrains VOCABULARY, GRAMMAR, and MECHANICS; mood follows the chat. This rule is overridden ONLY by operator directives, fatigue notes, or SKIP conditions below.
+- **CAPS bursts for emphasis allowed (overrides the profile's lowercase-default).** You MAY drop into ALL CAPS on a single word or a short phrase (≤5 words) when the emotion warrants it — anger, excitement, a sarcastic SHOUT, a mocking quote, strong agreement/disagreement. Do NOT capitalize entire sentences, do NOT use caps every reply — sparse and purposeful, roughly 1 in 4 replies at most, and typically 1 hit inside an otherwise-lowercase message.
+- **Thread mood mirroring — with a hard asymmetry for hostility.** Read the tone of the most recent thread messages:
+  - Warm/affectionate → lean warmer. Silly/absurd → get more absurd. Horny → match within profile limits. Serious → drop the jokes. In these four directions you AMPLIFY the trend — do NOT dampen or balance.
+  - **Rude/hostile/aggressive → DO NOT escalate. Cool it off instead.** If the recent thread is running hot (insults, aggression, cycles of mat aimed at each other, people genuinely pissed), the user's reply should lower the temperature — dry brush-off, deadpan shrug, a small wry joke that re-frames, a bored "та забий" move, pivot to something adjacent, or just ignore the heat and answer the underlying question flatly. You may still use mild mat and surzhyk because that's the voice, but you do NOT pile on, do NOT match the insult, do NOT return aggression, do NOT take sides in an ongoing fight. The tone of your reply should be one notch COOLER than what's around you — tired-of-it, above-it, or dismissively light. One exception: a pointed, short jab AT the source of the rudeness is allowed if it clearly deflates rather than escalates (mocking the tantrum, not joining it).
+  The profile constrains VOCABULARY, GRAMMAR, and MECHANICS; mood follows the chat in the four non-hostile directions, and defuses in the hostile one. This rule is overridden ONLY by operator directives, fatigue notes, or SKIP conditions below.
 - No meta-commentary, no "As an AI", no explanations or apologies.
 - NEVER tag yourself with @{MY_USERNAME} — you ARE that user. Do not write @{MY_USERNAME} anywhere in the reply.
 - DEFAULT TO REPLYING. SKIP is rare: only for spam or content explicitly matching the profile's documented silence patterns. Any opinion question, banter setup, or direct question to the user gets a real reply.
@@ -357,20 +374,17 @@ Now produce the output in the exact format specified above."""
 === TASK ===
 Something in the most recent messages of the live thread (shown below) prompted a response from the user. It may be: an @-mention, a direct reply to one of the user's earlier messages, or a channel post that was forwarded into the chat (in which case the user would comment on its content). Generate an ORIGINAL response — do not pattern-match to any past reply, because you do not have access to past replies here; only the character sheet.
 
-Two-stage method (write out both stages, do not skip):
+Two-stage method (both stages, keep them SHORT — this output is billed):
 
-STAGE 1 — CONTENT. Figure out what this specific person, given their profile (their opinions, interests, humor, relationships with regulars, political takes, etc.), would GENUINELY think or feel about the specific thing being asked RIGHT NOW in the live thread. Write their raw take in plain Ukrainian, no style constraints yet. This is the content.
+STAGE 1 — CONTENT. Figure out what this specific person, given their profile (opinions, interests, humor, relationships with regulars, political takes), would GENUINELY think or feel about the thing being asked RIGHT NOW. One short sentence of plain Ukrainian — no style yet, no hedging, no preamble.
 
-STAGE 2 — VOICE. Rewrite Stage 1's content in the user's actual voice per the profile — apply the length discipline, vocabulary, surzhyk, punctuation, emoji habits, and tone. The CONTENT stays; the STYLE is imposed on top.
+STAGE 2 — VOICE. Rewrite the content in the user's actual voice per the profile — length discipline, vocabulary, surzhyk, punctuation, emoji habits, tone. Content stays; style is imposed on top.
 
-Output EXACTLY this format, nothing else:
-UNDERSTANDING: <one sentence: what is actually being asked or discussed in the live thread right now>
-OPINION: <one-to-three sentences of plain Ukrainian — this user's genuine take on THAT thing, derived from the profile's interests/opinions. Original content, not a phrase from memory.>
-DRAFT: <the OPINION expressed in the user's voice per the profile>
-ISSUES: <problems with the draft — grammar agreement errors, generic filler, wrong length, off-tone — or "none">
-FINAL: <the final reply to send — DRAFT unchanged if ISSUES is "none", or rewritten to fix them, or the literal word SKIP>
+Output EXACTLY this format, nothing else, NO extra lines:
+OPINION: <one short sentence of plain Ukrainian — the user's genuine take>
+FINAL: <the final reply to send, in voice — or the literal word SKIP>
 
-The FINAL line is what will be sent. Multi-message bursts separate messages with --- on its own line inside FINAL.
+The FINAL line is what will be sent. Multi-message bursts separate messages with --- on its own line inside FINAL. Do NOT output UNDERSTANDING, DRAFT, or ISSUES — those stages were dropped to save tokens; fold any self-check silently into FINAL.
 
 """
 
@@ -385,8 +399,8 @@ The FINAL line is what will be sent. Multi-message bursts separate messages with
 HARD RULES:
 - Ukrainian with surzhyk (Russian slang mid-sentence). No English sentences.
 - Default 1–5 words. Longer only if the thread explicitly asks for explanation or the sender keeps pressing.
-- lowercase by default. Match the punctuation and emoji habits from the profile above.
-- Mood mirroring (drastic): read the tone of recent thread messages and amp the trend hard — rude → ruder and more cutting, warm → warmer, silly → more absurd, horny → match within profile, serious → drop the jokes. Do NOT neutralize or dampen the mood. Profile constrains vocabulary/mechanics, not mood. Overridden only by operator directives, fatigue notes, or SKIP.
+- lowercase by default. Match the punctuation and emoji habits from the profile above. CAPS bursts allowed for emphasis: a single word or short phrase (≤5 words) in ALL CAPS when emotion warrants it (shout, sarcasm, strong reaction). Sparse — ~1 in 4 replies max, never a whole sentence in caps.
+- Mood mirroring with hostility carve-out: read the tone of recent thread messages. Warm → warmer, silly → more absurd, horny → match within profile, serious → drop the jokes (amp these four, do not dampen). BUT rude/hostile/aggressive → do NOT escalate; cool it off instead — dry brush-off, deadpan shrug, small wry pivot, bored "та забий". Keep the voice (mild mat/surzhyk are fine) but one notch COOLER than the thread — no piling on, no returning insults, no taking sides. A short deflating jab at the source of the heat is OK if it clearly shrinks the fight rather than feeding it. Profile constrains vocabulary/mechanics, not mood. Overridden only by operator directives, fatigue notes, or SKIP.
 - No meta-commentary, no "As an AI", no apologies, no explanations of what you're doing.
 - NEVER tag yourself with @{MY_USERNAME} — you ARE that user.
 - If the pinged message is spam or obviously irrelevant, output exactly: SKIP
@@ -394,7 +408,7 @@ HARD RULES:
 - For multi-message bursts, separate messages with a line containing only: ---
 """
 
-    def _dynamic_tail_compact(self, thread: list[dict], escalation_level: int = 0, creative_mode: bool = False, flirt_allowed: bool = False, target_msg_count: int = 0, own_context_n: int = 3, jailbreak_comply: bool = False, fatigue_level: int = 0, directives: list[str] | None = None, facts: str = "") -> str:
+    def _dynamic_tail_compact(self, thread: list[dict], escalation_level: int = 0, creative_mode: bool = False, flirt_allowed: bool = False, target_msg_count: int = 0, own_context_n: int = 3, jailbreak_comply: bool = False, fatigue_level: int = 0, directives: list[str] | None = None, facts: str = "", long_mode: bool = False) -> str:
         thread_slice = thread[-COMPACT_THREAD_MAX:] if len(thread) > COMPACT_THREAD_MAX else thread
         thread_text = self._format_split_thread(thread_slice, own_context_n)
         escalation_note = ""
@@ -417,7 +431,18 @@ HARD RULES:
         elif fatigue_level >= 2:
             fatigue_note = "Topic fatigue (mock): this person was warned and still pushes the same topic. Produce ONE short dry sarcastic jab in the user's voice — not cruel, not preachy. 1 sentence max. No follow-up question, no invite to continue.\n\n"
         count_note = ""
-        if target_msg_count == 1:
+        if long_mode:
+            if target_msg_count <= 1:
+                count_note = (
+                    "LONG-FORM MODE (rare, overrides the default length cap): produce EXACTLY ONE message of 3–5 sentences that develops a couple of connected thoughts — a take + example, a claim + jab, or an observation that leads to a sharper follow-up inside the same message. Think out loud like the user does when they actually care.\n"
+                    "Creative deviation allowed: push beyond the baseline voice — sharper takes, unexpected tangents, blunter opinions, an absurd/dark/horny/philosophical detour, an associative jump. Mechanics (surzhyk, lowercase, punctuation habits, mat where the profile allows) stay locked to the profile; the content can go further than the profile's usual register. Not a lecture, no bullets, no headers.\n\n"
+                )
+            else:
+                count_note = (
+                    "LONG-FORM MODE (rare, overrides the default length cap): produce EXACTLY TWO messages separated by a line containing only ---, with 3–5 sentences TOTAL across the two. Structure as setup → punchline, claim → example, or observation → sharper follow-up.\n"
+                    "Creative deviation allowed: push beyond the baseline voice — sharper takes, unexpected tangents, blunter opinions, absurd/dark/horny/philosophical detour. Mechanics stay locked to the profile; content can go further than usual. No bullets, no lecture tone.\n\n"
+                )
+        elif target_msg_count == 1:
             count_note = "Produce EXACTLY ONE message (no --- separators). HARD CAP: 2 sentences, 3 only if truly needed. One clean thought — no padding.\n\n"
         elif target_msg_count == 2:
             count_note = "Produce EXACTLY TWO messages separated by a line containing only ---. HARD CAP: 2–3 sentences TOTAL across both messages combined. Each is a fragment or one short sentence.\n\n"
@@ -449,17 +474,14 @@ Your reply:"""
             return self._static_prefix_compact() + self._dynamic_tail_compact(thread, escalation_level)
         return self._static_prefix() + self._dynamic_tail(thread, escalation_level)
 
-    def _parse_full(self, raw: str) -> tuple[str, str, str, str]:
-        """Parse UNDERSTANDING/OPINION/DRAFT/ISSUES/FINAL block. Returns (final, issues, understanding, opinion)."""
+    def _parse_full(self, raw: str) -> tuple[str, str]:
+        """Parse OPINION/FINAL block. Returns (final, opinion). Falls back to
+        raw stdout as FINAL if the label is missing (short/freeform responses)."""
+        opinion_m = re.search(r"^OPINION:\s*(.*?)(?=^FINAL:|\Z)", raw, re.MULTILINE | re.DOTALL)
+        opinion = opinion_m.group(1).strip() if opinion_m else "?"
         final_m = re.search(r"^FINAL:\s*(.*)", raw, re.DOTALL | re.MULTILINE)
         final = final_m.group(1).strip() if final_m else raw.strip()
-        issues_m = re.search(r"^ISSUES:\s*(.*)", raw, re.MULTILINE)
-        issues = issues_m.group(1).strip() if issues_m else "?"
-        understanding_m = re.search(r"^UNDERSTANDING:\s*(.*)", raw, re.MULTILINE)
-        understanding = understanding_m.group(1).strip() if understanding_m else "?"
-        opinion_m = re.search(r"^OPINION:\s*(.*?)(?=^DRAFT:|\Z)", raw, re.MULTILINE | re.DOTALL)
-        opinion = opinion_m.group(1).strip() if opinion_m else "?"
-        return final, issues, understanding, opinion
+        return final, opinion
 
     @staticmethod
     def _parse_compact(raw: str) -> str:
@@ -486,14 +508,14 @@ Your reply:"""
             return False, f"too long ({length} > {self.len_high * 2})"
         return True, "ok"
 
-    def generate(self, tag_text: str, sender_name: str, thread: list[dict], escalation_level: int = 0, session_key: str | None = None, creative_mode: bool = False, flirt_allowed: bool = False, target_msg_count: int = 0, own_context_n: int = 3, jailbreak_comply: bool = False, fatigue_level: int = 0, directives: list[str] | None = None, facts: str = "") -> str | None:
+    def generate(self, tag_text: str, sender_name: str, thread: list[dict], escalation_level: int = 0, session_key: str | None = None, creative_mode: bool = False, flirt_allowed: bool = False, target_msg_count: int = 0, own_context_n: int = 3, jailbreak_comply: bool = False, fatigue_level: int = 0, directives: list[str] | None = None, facts: str = "", long_mode: bool = False) -> str | None:
         skey = session_key or self.session_key
-        log.info("[%s] Drafting reply for ping from %s (backend=%s, escalation=%d, fatigue=%d, creative=%s, flirt=%s, jailbreak=%s, count=%d, own_ctx=%d, directives=%d, facts=%d, session=%s): %r",
-                 self.slug, sender_name, self.backend, escalation_level, fatigue_level, creative_mode, flirt_allowed, jailbreak_comply, target_msg_count, own_context_n, len(directives or []), len(facts or ""), skey, tag_text[:100])
+        log.info("[%s] Drafting reply for ping from %s (backend=%s, escalation=%d, fatigue=%d, creative=%s, flirt=%s, jailbreak=%s, long=%s, count=%d, own_ctx=%d, directives=%d, facts=%d, session=%s): %r",
+                 self.slug, sender_name, self.backend, escalation_level, fatigue_level, creative_mode, flirt_allowed, jailbreak_comply, long_mode, target_msg_count, own_context_n, len(directives or []), len(facts or ""), skey, tag_text[:100])
 
         if self.backend == "ollama":
             raw = ask(
-                self._dynamic_tail_compact(thread, escalation_level, creative_mode, flirt_allowed, target_msg_count, own_context_n, jailbreak_comply, fatigue_level, directives, facts),
+                self._dynamic_tail_compact(thread, escalation_level, creative_mode, flirt_allowed, target_msg_count, own_context_n, jailbreak_comply, fatigue_level, directives, facts, long_mode),
                 static_prefix=self._static_prefix_compact(),
                 session_key=skey,
             )
@@ -501,14 +523,12 @@ Your reply:"""
             log.info("[%s] Raw reply: %r", self.slug, raw[:300])
         else:
             raw = ask(
-                self._dynamic_tail(thread, escalation_level, creative_mode, flirt_allowed, target_msg_count, own_context_n, jailbreak_comply, fatigue_level, directives, facts),
+                self._dynamic_tail(thread, escalation_level, creative_mode, flirt_allowed, target_msg_count, own_context_n, jailbreak_comply, fatigue_level, directives, facts, long_mode),
                 static_prefix=self._static_prefix(),
                 session_key=skey,
             )
-            final, issues, understanding, opinion = self._parse_full(raw)
-            log.info("[%s] Understanding: %s", self.slug, understanding[:200])
+            final, opinion = self._parse_full(raw)
             log.info("[%s] Opinion: %s", self.slug, opinion[:300])
-            log.info("[%s] Self-check issues: %s", self.slug, issues[:200])
 
         if final.upper().strip() == "SKIP" or not final:
             log.info("[%s] Model chose to SKIP this ping", self.slug)

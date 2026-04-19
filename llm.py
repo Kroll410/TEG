@@ -25,10 +25,11 @@ import urllib.error
 import urllib.request
 
 SESSION_MAX_AGE = 4 * 60 * 60
-SESSION_IDLE_MAX = 5 * 60
+SESSION_IDLE_MAX = 15 * 60
 
 OLLAMA_HOST = os.environ.get("OLLAMA_HOST", "http://localhost:11434")
 OLLAMA_MODEL = os.environ.get("OLLAMA_MODEL", "qwen2.5:7b-instruct-q4_K_M")
+CLAUDE_MODEL = os.environ.get("LLM_CLAUDE_MODEL", "sonnet")
 
 log = logging.getLogger("teg.llm")
 
@@ -45,7 +46,7 @@ def ask(
     prompt: str,
     *,
     static_prefix: str = "",
-    model: str = "opus",
+    model: str | None = None,
     timeout: int = 180,
     session_key: str = "default",
     backend: str | None = None,
@@ -66,7 +67,7 @@ def ask(
     return _ask_claude(
         prompt,
         static_prefix=static_prefix,
-        model=model,
+        model=model or CLAUDE_MODEL,
         timeout=timeout,
         session_key=session_key,
     )
@@ -142,6 +143,10 @@ def _ask_claude(
             check=True,
         )
     except subprocess.CalledProcessError as e:
+        stderr_tail = (e.stderr or "").strip()[-1200:]
+        stdout_tail = (e.stdout or "").strip()[-600:]
+        log.warning("[claude:%s] CLI exit=%d (fresh=%s) stderr=%r stdout=%r",
+                    session_key, e.returncode, reset, stderr_tail, stdout_tail)
         if not reset and state["session_id"] is not None:
             log.warning("[claude:%s] Resume failed (%s), retrying with fresh session",
                         session_key, e.returncode)
@@ -149,15 +154,22 @@ def _ask_claude(
             state["session_started"] = now
             fresh_args = [_CLAUDE_BIN, "-p", "--tools", "", "--model", model, "--output-format", "json"]
             fresh_payload = (static_prefix + prompt) if static_prefix else prompt
-            result = subprocess.run(
-                fresh_args,
-                input=fresh_payload,
-                capture_output=True,
-                text=True,
-                encoding="utf-8",
-                timeout=timeout,
-                check=True,
-            )
+            try:
+                result = subprocess.run(
+                    fresh_args,
+                    input=fresh_payload,
+                    capture_output=True,
+                    text=True,
+                    encoding="utf-8",
+                    timeout=timeout,
+                    check=True,
+                )
+            except subprocess.CalledProcessError as e2:
+                log.warning("[claude:%s] Fresh retry also failed: exit=%d stderr=%r stdout=%r",
+                            session_key, e2.returncode,
+                            (e2.stderr or "").strip()[-1200:],
+                            (e2.stdout or "").strip()[-600:])
+                raise
         else:
             raise
 

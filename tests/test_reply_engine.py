@@ -102,14 +102,8 @@ class TestStaticPrefixCacheFriendly:
 
 
 class TestGenerate:
-    def _raw(self, final: str, issues: str = "none", opinion: str = "opinion", understanding: str = "understanding") -> str:
-        return (
-            f"UNDERSTANDING: {understanding}\n"
-            f"OPINION: {opinion}\n"
-            "DRAFT: draft\n"
-            f"ISSUES: {issues}\n"
-            f"FINAL: {final}"
-        )
+    def _raw(self, final: str, opinion: str = "opinion", **_ignored) -> str:
+        return f"OPINION: {opinion}\nFINAL: {final}"
 
     def test_skip_returns_none(self, style_dir):
         eng = make_engine(style_dir)
@@ -187,7 +181,7 @@ class TestCompactPromptPath:
     def test_compact_tail_level_1_hint(self, style_dir):
         eng = ReplyEngine(TEST_CHAT_TITLE, backend="ollama")
         tail = eng._dynamic_tail_compact([{"from": "A", "text": "hi"}], escalation_level=1)
-        assert "2–3 sentences" in tail or "2-3 sentences" in tail
+        assert "up to 2 sentences" in tail
 
     def test_compact_tail_level_2_hint(self, style_dir):
         eng = ReplyEngine(TEST_CHAT_TITLE, backend="ollama")

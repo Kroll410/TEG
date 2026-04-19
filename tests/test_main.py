@@ -8,8 +8,8 @@ from telethon.tl.types import MessageEntityMention
 import main
 
 
-def make_msg(text="", entities=None, forward=None):
-    return SimpleNamespace(text=text, entities=entities, forward=forward)
+def make_msg(text="", entities=None, forward=None, msg_id=1):
+    return SimpleNamespace(text=text, entities=entities, forward=forward, id=msg_id)
 
 
 class TestMessageMentionsMe:
@@ -74,7 +74,6 @@ def make_debouncer():
     return main.Debouncer(
         client=MagicMock(),
         chat=MagicMock(),
-        engine=MagicMock(),
         chat_title="TestChat",
     )
 

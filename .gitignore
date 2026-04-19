@@ -8,6 +8,10 @@ teg.log
 /voice_supplement*.md
 /chat_cache*.json
 /rate_limit.json
+/active_persona.json
+/memory_chat_*.json
+/memory_*.json
+/interests_*.json
 chat_images/
 images.jpg
 ezgif.com-animated-gif-maker.gif

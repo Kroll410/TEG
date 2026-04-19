@@ -93,7 +93,10 @@ async def run(title: str):
     slug = slugify(title)
     cache_path = f"style_cache_{slug}.json"
 
-    client = make_client()
+    # style.py always reads chat history via the user account — bots can't
+    # iter_messages or iter_dialogs. Force the user-session file regardless
+    # of whether BOT_TOKEN is set for the live-reply bot.
+    client = make_client("teg.session")
     await client.start()
     chat = await resolve_target_chat(client, title)
     windows, my_id, my_first_name = await build_windows(client, chat)
